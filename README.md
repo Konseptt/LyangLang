@@ -305,7 +305,7 @@ Same algorithms against `rustc -O3` 1.94.1 on an Apple M2 Pro. Best of 10, milli
 | mandel(1000) | 165 | 167 | 190 |
 | collatz(3000000) | 459 | 534 | 414 |
 
-LyangLang always checks overflow, so the middle column compares equal safety. The Rust programs in [bench/](bench) are line-by-line translations; hand-tuned Rust can be faster. Results vary by machine. Reproduce with `python3 bench/run.py target/release/lyangpiler`.
+LyangLang always checks overflow, so the middle column compares equal safety. The Rust programs in [bench/](bench) are line-by-line translations; hand-tuned Rust can be faster. Results vary by machine and C compiler: on GitHub's x86-64 Linux machines with gcc, LyangLang won some and lost some (collatz and mandel were slower than Rust with overflow checks). Reproduce with `python3 bench/run.py target/release/lyangpiler`.
 
 [Rattle](https://github.com/anthropics/rattle) is not in the table: it only targets x86-64 Linux and building its compiler needs 32 GiB of memory and hours of time, so we have not measured it.
 
