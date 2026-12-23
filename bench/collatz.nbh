@@ -1,0 +1,18 @@
+// Nested loops: total Collatz steps below n
+oi mug bhan s
+oi mug n = anka(s)
+oi mug steps = 0
+oi mug i = 1
+jaba samma i sano n bhane
+    oi mug x = i
+    jaba samma x laamo 1 bhane
+        yedi x % 2 babaal 0 bhane
+            oi mug x = x / 2
+        natra
+            oi mug x = 3 * x + 1
+        sakiyo
+        oi mug steps = steps + 1
+    sakiyo
+    oi mug i = i + 1
+sakiyo
+bol mug steps

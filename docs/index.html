@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LyangLang: code in Nepali</title>
+<meta name="description" content="Write and run programs with Romanized Nepali words. Nothing to install.">
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#fbfaf7, #15171c); --panel: light-dark(#fff, #1e2128); --ink: light-dark(#1c2230, #e9e7e1); --soft: light-dark(#5a6172, #a5abb8); --line: light-dark(#8a90a0, #6b7282); --red: light-dark(#b3132f, #ff8095); --btn: #b3132f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+main, header { max-width: 72rem; margin: auto; padding: 1rem; }
+h1 { margin: .5rem 0 0; font-size: 1.9rem; } h2 { margin: 2rem 0 .5rem; font-size: 1.25rem; }
+header p { margin: .25rem 0 0; color: var(--soft); max-width: 60ch; }
+a { color: var(--red); }
+label { display: block; font-weight: 600; margin-bottom: .3rem; }
+.grid { display: grid; gap: 1rem; } .grid > * { min-width: 0; }
+@media (min-width: 52rem) { .grid { grid-template-columns: 3fr 2fr; } }
+textarea, pre, select, code { font: .95rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
+textarea, #out { width: 100%; padding: .75rem; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; }
+#code { height: 24rem; tab-size: 4; } #input { height: 5rem; }
+#out { height: 16rem; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: 1rem; } .bar label { margin: 0; }
+button, select { min-height: 44px; padding: 0 1rem; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 1rem; }
+button { cursor: pointer; } #run { background: var(--btn); border-color: var(--btn); color: #fff; font-weight: 600; } button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: .45rem .75rem .45rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+pre.cmd { overflow-x: auto; padding: .75rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+</style>
+</head>
+<body>
+<header>
+<h1>LyangLang</h1>
+<p>Write programs with everyday Nepali words. Run them here, nothing to install.</p>
+</header>
+<main>
+<div class="bar">
+<button id="run">Run</button><button id="stop" disabled>Stop</button>
+<label for="examples">Example</label><select id="examples"></select>
+<button id="share">Copy link</button><span id="status" role="status"></span>
+</div>
+<div class="grid">
+<div><label for="code">Program</label><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="keys"></textarea>
+<small id="keys">Ctrl or ⌘ + Enter runs the program.</small></div>
+<div><label for="input">Input, one answer per line (for <code>bhan</code>)</label><textarea id="input" spellcheck="false"></textarea>
+<label for="out" id="outlabel" style="margin-top:1rem">Output</label><pre id="out" tabindex="0" role="log" aria-labelledby="outlabel"></pre></div>
+</div>
+<h2>Words</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Write</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>bol mug "Namaste"</code></td><td>print</td></tr>
+<tr><td><code>oi mug x = 5</code></td><td>set a variable</td></tr>
+<tr><td><code>oi mug bhan naam</code></td><td>read a line of input</td></tr>
+<tr><td><code>yedi x babaal 5 bhane … aile feri … natra … sakiyo</code></td><td>if, else if, else, end</td></tr>
+<tr><td><code>babaal laamo sano thulo</code></td><td>equal, not equal, less than, greater than (also <code>&lt;= &gt;=</code>)</td></tr>
+<tr><td><code>ra</code>, <code>wa</code></td><td>and, or</td></tr>
+<tr><td><code>doharyau i 1 dekhi 10 samma bhane … sakiyo</code></td><td>repeat for i from 1 to 10</td></tr>
+<tr><td><code>jaba samma x &lt; 5 bhane … sakiyo</code></td><td>repeat while</td></tr>
+<tr><td><code>rok</code>, <code>arko</code></td><td>leave the loop, go to the next round</td></tr>
+<tr><td><code>kaam jod2(a, b) … firta a + b … sakiyo</code></td><td>function, return</td></tr>
+<tr><td><code>suchi(10)</code>, <code>a[0]</code></td><td>list of 10 zeros, first item</td></tr>
+<tr><td><code>lambai anka dashamlab tukra bargamul</code></td><td>length, to number, to decimal, part of a text, square root</td></tr>
+</tbody></table></div>
+<h2>Install</h2>
+<p>Mac or Linux:</p><pre class="cmd" tabindex="0">curl -fsSL https://raw.githubusercontent.com/Konseptt/LyangLang/main/install.sh | bash</pre>
+<p>Windows PowerShell:</p><pre class="cmd" tabindex="0">irm https://raw.githubusercontent.com/Konseptt/LyangLang/main/install.ps1 | iex</pre>
+<p>Installed programs can also be compiled to fast native files. <a href="https://github.com/Konseptt/LyangLang">Guide, benchmarks and source on GitHub</a></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const examples = {
+"Namaste": ['bol mug "Timro naam k ho?"\noi mug bhan naam\nbol mug "Namaste, " + naam + "!"', "Sita"],
+"Guna table": ['// Multiplication table\noi mug n = 7\ndoharyau i 1 dekhi 10 samma bhane\n    bol mug n + " x " + i + " = " + n * i\nsakiyo', ""],
+"Even or odd": ['oi mug bhan text\noi mug n = anka(text)\nyedi n % 2 babaal 0 bhane\n    bol mug n + " jor (even)"\nnatra\n    bol mug n + " bijor (odd)"\nsakiyo', "15"],
+"Fibonacci": ['kaam fib(n)\n    yedi n sano 2 bhane\n        firta n\n    sakiyo\n    firta fib(n - 1) + fib(n - 2)\nsakiyo\n\ndoharyau i 0 dekhi 20 samma bhane\n    bol mug fib(i)\nsakiyo', ""],
+"Average": ['// Average of 5 marks\noi mug marks = suchi(5)\noi mug total = 0\ndoharyau i 0 dekhi 4 samma bhane\n    oi mug bhan line\n    oi mug marks[i] = anka(line)\n    oi mug total = total + marks[i]\nsakiyo\nbol mug "Average: " + total / 5.0', "71\n85\n64\n90\n78"],
+};
+for (const name in examples) $("examples").add(new Option(name));
+const load = name => { [$("code").value, $("input").value] = examples[name]; };
+$("examples").onchange = e => load(e.target.value);
+try { const d = JSON.parse(decodeURIComponent(location.hash.slice(1))); $("code").value = String(d[0]); $("input").value = String(d[1]); } catch { load("Namaste"); }
+
+// Runs in a worker so Stop always works, even in an endless loop.
+const workerCode = `onmessage = async ({ data: [wasm, code, input] }) => {
+  let vm; const dec = new TextDecoder(), enc = new TextEncoder();
+  const emit = (p, n) => postMessage(dec.decode(new Uint8Array(vm.memory.buffer, p, n), { stream: true }));
+  const put = s => { const b = enc.encode(s), p = vm.alloc(b.length); new Uint8Array(vm.memory.buffer, p, b.length).set(b); return [p, b.length]; };
+  try { vm = (await WebAssembly.instantiate(wasm, { env: { emit } })).instance.exports; const a = put(code), b = put(input); vm.run(...a, ...b); }
+  catch (e) { postMessage("\\nThe program used too much memory or stack.\\n"); }
+  postMessage(null);
+}`;
+const workerUrl = URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" }));
+const wasm = fetch("lyang.wasm").then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); });
+wasm.catch(() => {});
+const LIMIT = 200000;
+let worker;
+function finish(message) { worker?.terminate(); worker = null; $("run").disabled = false; $("stop").disabled = true; $("status").textContent = message; }
+async function run() {
+  if ($("run").disabled) return;
+  $("run").disabled = true; $("stop").disabled = false; $("out").textContent = ""; $("status").textContent = "Running…";
+  let bytes; try { bytes = await wasm; } catch { return finish("Could not load LyangLang. Reload the page."); }
+  worker = new Worker(workerUrl);
+  let size = 0;
+  worker.onmessage = ({ data }) => {
+    if (!worker) return;
+    if (data === null) return finish("Done");
+    $("out").append(data); $("out").scrollTop = $("out").scrollHeight;
+    if ((size += data.length) > LIMIT) finish("Stopped: too much output");
+  };
+  worker.postMessage([bytes, $("code").value, $("input").value]);
+}
+$("run").onclick = run;
+$("stop").onclick = () => finish("Stopped");
+$("share").onclick = async () => {
+  location.hash = encodeURIComponent(JSON.stringify([$("code").value, $("input").value]));
+  try { await navigator.clipboard.writeText(location.href); $("status").textContent = "Link copied"; } catch { $("status").textContent = "Copy the link from the address bar"; }
+};
+addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); } });
+</script>
+</body>
+</html>

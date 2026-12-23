@@ -4,9 +4,11 @@ use thiserror::Error;
 #[derive(Error, Debug)]
 pub enum NepalError {
     #[error("Lexical error: {0}")]
+    #[allow(dead_code)]
     LexError(&'static str),
 
     #[error("Parse error: {0}")]
+    #[allow(dead_code)]
     ParseError(&'static str),
 
     #[error("Runtime error: {0}")]
@@ -20,6 +22,13 @@ pub enum NepalError {
     #[allow(dead_code)]
     NameError(&'static str),
     
+    #[error("{kind} error at line {line}: {message}")]
+    At {
+        kind: &'static str,
+        line: usize,
+        message: String,
+    },
+
     #[error("IO error: {0}")]
     IoError(#[from] io::Error),
     
@@ -35,6 +44,10 @@ pub enum NepalError {
 }
 
 impl NepalError {
+    pub fn at(kind: &'static str, line: usize, message: impl Into<String>) -> Self {
+        Self::At { kind, line, message: message.into() }
+    }
+
     /// Create a formatted error with line number and code snippet
     #[allow(dead_code)]
     pub fn with_location(

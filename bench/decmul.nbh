@@ -1,0 +1,15 @@
+// Matrix multiply, decimals, row by row
+oi mug bhan s
+oi mug n = anka(s)
+oi mug a = suchi(n * n, 0.5)
+oi mug b = suchi(n * n, 0.25)
+oi mug c = suchi(n * n, 0.0)
+doharyau i 0 dekhi n - 1 samma bhane
+    doharyau k 0 dekhi n - 1 samma bhane
+        oi mug x = a[i * n + k]
+        doharyau j 0 dekhi n - 1 samma bhane
+            oi mug c[i * n + j] = c[i * n + j] + x * b[k * n + j]
+        sakiyo
+    sakiyo
+sakiyo
+bol mug c[n * n - 1]

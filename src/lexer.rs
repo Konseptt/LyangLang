@@ -4,6 +4,8 @@ use crate::token::Token;
 pub struct Lexer {
     input: Vec<char>,
     position: usize,
+    /// Source line of each token, parallel to the `tokenize` result.
+    pub lines: Vec<usize>,
 }
 
 impl Lexer {
@@ -11,16 +13,21 @@ impl Lexer {
         Lexer {
             input: input.chars().collect(),
             position: 0,
+            lines: Vec::new(),
         }
     }
 
     pub fn tokenize(&mut self) -> Result<Vec<Token>, NepalError> {
         let mut tokens = Vec::new();
+        let (mut line, mut counted) = (1, 0);
         while self.position < self.input.len() {
             self.skip_whitespace();
             if self.position >= self.input.len() {
                 break;
             }
+
+            line += self.input[counted..self.position].iter().filter(|c| **c == '\n').count();
+            counted = self.position;
 
             // Skip comments
             if self.position + 1 < self.input.len() 
@@ -70,32 +77,63 @@ impl Lexer {
                         self.position += 1;
                         tokens.push(Token::NotEquals);
                     } else {
-                        return Err(NepalError::LexError("Expected '=' after '!'"));
+                        return Err(NepalError::at("Lexical", line, "Expected '=' after '!'"));
                     }
                 }
                 '+' => {
                     self.position += 1;
                     tokens.push(Token::Plus);
                 }
+                '<' | '>' => {
+                    self.position += 1;
+                    let or_equal = self.peek_char() == Some('=');
+                    self.position += or_equal as usize;
+                    tokens.push(match (current_char, or_equal) {
+                        ('<', false) => Token::Less,
+                        ('<', true) => Token::LessEq,
+                        (_, false) => Token::Greater,
+                        (_, true) => Token::GreaterEq,
+                    });
+                }
+                '-' | '*' | '/' | '%' | '(' | ')' | '[' | ']' => {
+                    self.position += 1;
+                    tokens.push(match current_char {
+                        '-' => Token::Minus,
+                        '*' => Token::Star,
+                        '/' => Token::Slash,
+                        '%' => Token::Percent,
+                        '(' => Token::LParen,
+                        ')' => Token::RParen,
+                        '[' => Token::LBracket,
+                        _ => Token::RBracket,
+                    });
+                }
                 ',' => {
                     self.position += 1;
                     tokens.push(Token::Comma);
                 }
                 '"' => {
-                    tokens.push(Token::String(self.read_string()?));
+                    tokens.push(Token::String(self.read_string().map_err(|m| NepalError::at("Lexical", line, m))?));
                 }
                 c if c.is_alphabetic() || c == '_' => {
                     tokens.push(Token::Identifier(self.read_identifier()));
                 }
                 c if c.is_numeric() => {
-                    tokens.push(Token::Number(self.read_number()?));
+                    tokens.push(self.read_number().map_err(|m| NepalError::at("Lexical", line, m))?);
                 }
                 '\n' | '\r' => {
                     self.position += 1;
                     continue;
                 }
-                _ => return Err(NepalError::LexError("Invalid character found")),
+                _ => {
+                    return Err(NepalError::at(
+                        "Lexical",
+                        line,
+                        format!("Invalid character found: '{}'", current_char),
+                    ))
+                }
             }
+            self.lines.resize(tokens.len(), line);
         }
         Ok(tokens)
     }
@@ -145,23 +183,37 @@ impl Lexer {
         self.input[start..self.position].iter().collect()
     }
 
-    fn read_number(&mut self) -> Result<i32, NepalError> {
+    fn read_number(&mut self) -> Result<Token, &'static str> {
         let start = self.position;
         while self.position < self.input.len() && self.input[self.position].is_numeric() {
             self.position += 1;
         }
+        let digit = |c: Option<&char>| c.is_some_and(|c| c.is_ascii_digit());
+        let decimal = self.peek_char() == Some('.') && digit(self.input.get(self.position + 1));
+        if decimal {
+            self.position += 1;
+            while digit(self.input.get(self.position)) {
+                self.position += 1;
+            }
+        }
         let num_str: String = self.input[start..self.position].iter().collect();
-        num_str.parse().map_err(|_| NepalError::LexError("Invalid number"))
+        if decimal {
+            return match num_str.parse::<f64>() {
+                Ok(d) if d.is_finite() => Ok(Token::Decimal(d)),
+                _ => Err("Invalid number"),
+            };
+        }
+        num_str.parse().map(Token::Number).map_err(|_| "Invalid number")
     }
 
-    fn read_string(&mut self) -> Result<String, NepalError> {
+    fn read_string(&mut self) -> Result<String, &'static str> {
         self.position += 1; // Skip opening quote
         let start = self.position;
         while self.position < self.input.len() && self.input[self.position] != '"' {
             self.position += 1;
         }
         if self.position >= self.input.len() {
-            return Err(NepalError::LexError("Unterminated string"));
+            return Err("Unterminated string");
         }
         let result = self.input[start..self.position].iter().collect();
         self.position += 1; // Skip closing quote

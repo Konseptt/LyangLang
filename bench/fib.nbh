@@ -1,0 +1,8 @@
+kaam fib(n)
+    yedi n sano 2 bhane
+        firta n
+    sakiyo
+    firta fib(n - 1) + fib(n - 2)
+sakiyo
+oi mug bhan s
+bol mug fib(anka(s))

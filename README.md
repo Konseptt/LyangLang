@@ -1,10 +1,14 @@
 # LyangLang
 
-A toy programming language with Romanized Nepali keywords, written in Rust. Source files use `.nbh`. Run with `lyangpiler`.
+A simple, safe programming language with Romanized Nepali words. It compiles to fast native programs.
 
-Two execution backends: tree-walking interpreter (default) and a bytecode VM (`--vm`). Both produce identical results.
+**[Try it in your browser](https://konseptt.github.io/LyangLang/)**, nothing to install.
 
-![LyangLang](https://img.shields.io/badge/LyangLang-v0.1.0-blue)
+Source files use `.nbh`. The compiler is `lyangpiler`, written in Rust.
+
+Three backends: tree-walking interpreter (default), bytecode VM (`--vm`) and native executables (`build`). The test suite runs the same programs on all three and requires identical output.
+
+[![crates.io](https://img.shields.io/crates/v/lyanglyang)](https://crates.io/crates/lyanglyang)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Build](https://img.shields.io/github/actions/workflow/status/Konseptt/LyangLang/build.yml?branch=main&label=build)
 
@@ -55,7 +59,8 @@ lyangpiler run file.nbh --vm      # bytecode VM backend
 Legacy shorthand: `lyangpiler file.nbh --vm` works the same.
 
 ```bash
-lyangpiler check file.nbh         # validate syntax, don't execute
+lyangpiler build file.nbh         # native executable (needs clang or gcc)
+lyangpiler check file.nbh         # validate syntax and types, don't execute
 lyangpiler new myproject          # scaffold a new project
 ```
 
@@ -86,17 +91,23 @@ oi mug naam = "Ram"                     // declare string variable
 oi mug bhan naam                        // prompt "> ", read input into naam
 ```
 
-`bhan` reads a string from the user. To use input in arithmetic you'd need to convert it, but LyangLang doesn't have a parse/convert function yet. So `bhan` is for strings, and `oi mug x = 5` is for numbers.
+`bhan` reads a string from the user. `anka(text)` converts it to a number:
+
+```bash
+oi mug bhan umer
+oi mug arko = anka(umer) + 1
+```
 
 ### Arithmetic
 
-All use `checked` arithmetic, so overflow crashes instead of wrapping silently.
+Numbers are 64-bit integers. Overflow stops the program with an error instead of wrapping silently.
 
 ```bash
 mug jod a, b lai sum                    // sum = a + b
 mug ghata a, b lai diff                 // diff = a - b
 mug guna a, b lai prod                  // prod = a * b
-mug bhag a, b lai quot                  // quot = a / b (division by zero crashes)
+mug bhag a, b lai quot                  // quot = a / b (division by zero stops with an error)
+oi mug x = (a + b) * 2 - a % 3          // ordinary expressions work too
 ```
 
 ### Conditionals
@@ -119,10 +130,74 @@ sakiyo
 - `babaal`: equals comparison
 - `laamo`: not-equals comparison
 - `bhane`: then
+- `sano` / `thulo`: less than / greater than. `<`, `>`, `<=`, `>=`, `==` and `!=` work too
+- `ra` / `wa`: and / or, for example `yedi x > 1 ra x < 9 bhane`
 - `aile feri`: else-if
+- `natra`: else
 - `sakiyo`: end of block
 
-String comparisons are case-insensitive in both backends (`"RATO" babaal "rato"` is true).
+String comparisons ignore case for English letters (`"RATO" babaal "rato"` is true).
+
+### Loops
+
+```bash
+doharyau i 1 dekhi 5 samma bhane        // i = 1, 2, 3, 4, 5
+    bol mug i
+sakiyo
+
+oi mug i = 0
+jaba samma i sano 5 bhane
+    bol mug i
+    oi mug i = i + 1
+sakiyo
+```
+
+`rok` leaves a loop. `arko` skips to the next round.
+
+### Functions
+
+```bash
+kaam fib(n)
+    yedi n sano 2 bhane
+        firta n
+    sakiyo
+    firta fib(n - 1) + fib(n - 2)
+sakiyo
+bol mug fib(20)
+```
+
+Functions see only their parameters and their own variables.
+
+### Arrays
+
+```bash
+oi mug a = suchi(3)                     // three zeros
+oi mug a[0] = 7
+bol mug a[0] + lambai(a)                // lambai = length; prints 10
+```
+
+`suchi(3, "")` starts with empty texts, `suchi(3, 0.0)` with decimals. Arrays are shared, not copied, when passed or assigned.
+
+### Decimals and text
+
+```bash
+bol mug 7 / 2                           // 3, whole numbers stay whole
+bol mug 7 / 2.0                         // 3.5
+bol mug bargamul(16)                    // 4, square root
+bol mug dashamlab("2.5") + 1            // 3.5, text to decimal
+bol mug anka(2.9)                       // 2, drops the fraction
+bol mug lambai("Nepal")                 // 5, length
+bol mug tukra("Nepal", 0, 3)            // Nep: start at 0, take 3
+```
+
+A variable that ever holds a decimal is a decimal everywhere. Decimal division by zero gives `inf`.
+
+### Safety
+
+- Types are inferred and checked before running. A variable keeps one type.
+- Using a variable that might not have a value yet is an error before running.
+- Whole-number overflow, whole-number division by zero and array bounds are always checked.
+- Native programs do not free strings and arrays until they exit, so a long loop that keeps building strings uses more and more memory.
 
 ### Comments
 
@@ -147,6 +222,20 @@ String comparisons are case-insensitive in both backends (`"RATO" babaal "rato"`
 | `laamo` | not-equals condition | laamo = long (repurposed) |
 | `bhane` | then | bhane = then |
 | `aile feri` | else-if | aile = now, feri = again |
+| `natra` | else | natra = otherwise |
+| `sano` / `thulo` | less / greater than | sano = small, thulo = big |
+| `ra` / `wa` | and / or | ra = and, wa = or |
+| `doharyau i 1 dekhi 5 samma` | count loop | doharyau = repeat, dekhi = from, samma = up to |
+| `jaba samma` | while | jaba samma = as long as |
+| `rok` / `arko` | break / continue | rok = stop, arko = next |
+| `kaam` | function | kaam = work |
+| `firta` | return | firta = back |
+| `suchi(n)` | new array | suchi = list |
+| `lambai(a)` | array length | lambai = length |
+| `anka(x)` | to whole number | anka = digit |
+| `dashamlab(x)` | to decimal | dashamlab = decimal |
+| `tukra(s, i, n)` | part of a text | tukra = piece |
+| `bargamul(x)` | square root | bargamul = square root |
 | `sakiyo` | end block | sakiyo = finished/done |
 
 ## Examples
@@ -203,9 +292,28 @@ lyangpiler run example.nbh              # variables, arithmetic, I/O, conditions
 lyangpiler run myapp/main.nbh           # shop calculator, slang, multi-branch
 ```
 
+## Benchmarks
+
+Same algorithms against `rustc -O3` 1.94.1 on an Apple M2 Pro. Best of 10, milliseconds, lower is better:
+
+| program | LyangLang | Rust, overflow checks on | Rust, default release |
+|---|---|---|---|
+| fib(42) | 973 | 972 | 753 |
+| primes(20000000) | 132 | 141 | 134 |
+| matmul(700) | 245 | 387 | 169 |
+| decmul(1000) | 151 | 153 | 153 |
+| mandel(1000) | 165 | 167 | 190 |
+| collatz(3000000) | 459 | 534 | 414 |
+
+LyangLang always checks overflow, so the middle column compares equal safety. The Rust programs in [bench/](bench) are line-by-line translations; hand-tuned Rust can be faster. Results vary by machine. Reproduce with `python3 bench/run.py target/release/lyangpiler`.
+
+[Rattle](https://github.com/anthropics/rattle) is not in the table: it only targets x86-64 Linux and building its compiler needs 32 GiB of memory and hours of time, so we have not measured it.
+
+How it gets there: `build` writes C and lets clang or gcc optimize it. For simple `doharyau` loops it checks the array range once before the loop, runs an unchecked copy, and falls back to the fully checked loop if any number overflowed.
+
 ## Error handling
 
-Four error types, reported to stderr with line info:
+Errors go to stderr with the line number, and the exit code is 1:
 
 - `LexError`: malformed tokens or unterminated strings
 - `ParseError`: grammar violations (missing `bhane`, `sakiyo`, etc.)
@@ -222,11 +330,18 @@ src/
   ast.rs            Statement / expression types
   token.rs          Token enum
   interpreter.rs    tree-walking backend (default)
+  checker.rs        type inference and checks
+  value.rs          runtime values shared by interpreter and VM
+  native.rs         AST → C → executable
+  runtime.c         support code for native executables
   compiler.rs       AST → bytecode
-  bytecode.rs       Opcode / Value definitions
+  bytecode.rs       Opcode definitions
   vm.rs             bytecode VM backend
   error.rs          error types + formatting
   main.rs           CLI (clap)
+docs/               browser playground (GitHub Pages)
+playground/         WebAssembly build of the language for docs/
+bench/              benchmark programs
 example.nbh         feature tour
 myapp/main.nbh      longer interactive demo
 ```
@@ -261,7 +376,7 @@ cargo run -- run example.nbh --vm         # quick try
 **Runtime errors?**
 - Check for missing `sakiyo` to close blocks
 - String comparisons: use `yedi var babaal "value"` not `yadi var == "value"`
-- Arithmetic operands must be declared numbers
+- Arithmetic needs numbers: convert input with `anka(...)`
 
 ## License
 

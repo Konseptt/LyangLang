@@ -1,0 +1,20 @@
+// Matrix multiply, whole numbers
+oi mug bhan s
+oi mug n = anka(s)
+oi mug a = suchi(n * n)
+oi mug b = suchi(n * n)
+oi mug c = suchi(n * n)
+doharyau i 0 dekhi n * n - 1 samma bhane
+    oi mug a[i] = i % 7
+    oi mug b[i] = i % 5
+sakiyo
+doharyau i 0 dekhi n - 1 samma bhane
+    doharyau j 0 dekhi n - 1 samma bhane
+        oi mug sum = 0
+        doharyau k 0 dekhi n - 1 samma bhane
+            oi mug sum = sum + a[i * n + k] * b[k * n + j]
+        sakiyo
+        oi mug c[i * n + j] = sum
+    sakiyo
+sakiyo
+bol mug c[n * n - 1]

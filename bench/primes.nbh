@@ -1,0 +1,16 @@
+// Sieve of Eratosthenes
+oi mug bhan s
+oi mug n = anka(s)
+oi mug hatayo = suchi(n + 1)
+oi mug count = 0
+doharyau i 2 dekhi n samma bhane
+    yedi hatayo[i] babaal 0 bhane
+        oi mug count = count + 1
+        oi mug j = i * i
+        jaba samma j <= n bhane
+            oi mug hatayo[j] = 1
+            oi mug j = j + i
+        sakiyo
+    sakiyo
+sakiyo
+bol mug count

@@ -7,6 +7,9 @@ mod interpreter;
 mod bytecode;
 mod vm;
 mod compiler;
+mod checker;
+mod native;
+mod value;
 
 use clap::{Parser, Subcommand};
 use crate::error::NepalError;
@@ -14,7 +17,8 @@ use crate::lexer::Lexer;
 use crate::parser::Parser as LyangParser;
 use crate::compiler::Compiler;
 use crate::vm::VM;
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]
@@ -43,6 +47,16 @@ enum Commands {
         vm: bool,
     },
     
+    /// Compile a program to a native executable (needs clang or gcc)
+    Build {
+        /// Input file to compile
+        file: PathBuf,
+
+        /// Output path (default: the input name without its extension)
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+
     /// Create a new LyangLang project
     New {
         /// Project name
@@ -56,7 +70,23 @@ enum Commands {
     },
 }
 
-fn main() -> Result<(), NepalError> {
+fn main() {
+    // The recursive passes get a large stack; unused pages cost nothing.
+    let worker = std::thread::Builder::new()
+        .stack_size(512 << 20)
+        .spawn(real_main)
+        .expect("cannot start main thread");
+    match worker.join() {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => {
+            eprintln!("{}", e);
+            std::process::exit(1);
+        }
+        Err(_) => std::process::exit(101),
+    }
+}
+
+fn real_main() -> Result<(), NepalError> {
     let cli = Cli::parse();
 
     match cli.command {
@@ -67,6 +97,15 @@ fn main() -> Result<(), NepalError> {
         },
         Some(Commands::New { name }) => {
             create_project(&name)
+        },
+        Some(Commands::Build { file, output }) => {
+            let output = output.unwrap_or_else(|| file.with_extension(std::env::consts::EXE_EXTENSION));
+            if output == file {
+                return Err(NepalError::RuntimeError("Output would overwrite the source file; use -o"));
+            }
+            native::build(&load(&file)?, &output)?;
+            println!("Built {}", output.display());
+            Ok(())
         },
         Some(Commands::Check { file }) => {
             check_program(&file)
@@ -88,38 +127,42 @@ fn main() -> Result<(), NepalError> {
     }
 }
 
-fn run_program(file: &PathBuf, use_vm: bool) -> Result<(), NepalError> {
+/// Read, parse and type-check a program.
+fn load(file: &Path) -> Result<ast::Program, NepalError> {
     let input = std::fs::read_to_string(file)
         .map_err(|_| NepalError::RuntimeError("Failed to read file"))?;
+    front_end(&input)
+}
 
-    let mut lexer = Lexer::new(&input);
+fn front_end(input: &str) -> Result<ast::Program, NepalError> {
+    let mut lexer = Lexer::new(input);
     let tokens = lexer.tokenize()?;
-    let mut parser = LyangParser::new(tokens);
-    
-    match parser.parse() {
-        Ok(statements) => {
-            if use_vm {
-                println!("Running with Lyangpiler VM");
-                let mut compiler = Compiler::new();
-                let program = compiler.compile(statements)?;
-                let mut vm = VM::new(program);
-                vm.run()?;
-                println!("Program execution completed.");
-            } else {
-                let mut interpreter = interpreter::Interpreter::new();
-                for statement in statements {
-                    // A runtime error is reported to stderr by `execute`, which
-                    // returns false; stop the program with a non-zero exit code
-                    // instead of running the remaining statements.
-                    if !interpreter.execute(statement) {
-                        std::process::exit(1);
-                    }
-                }
-            }
-            Ok(())
-        }
-        Err(e) => Err(e)
+    let mut program = LyangParser::new(tokens, lexer.lines).parse()?;
+    checker::check(&mut program)?;
+    Ok(program)
+}
+
+fn execute(program: &ast::Program, use_vm: bool, out: &mut dyn Write) -> Result<(), NepalError> {
+    let result = if use_vm {
+        VM::new(Compiler::new().compile(program), out).run()
+    } else {
+        interpreter::Interpreter::new(program, out).run()
+    };
+    // Show everything printed before a runtime error.
+    out.flush()?;
+    result
+}
+
+fn run_program(file: &Path, use_vm: bool) -> Result<(), NepalError> {
+    let program = load(file)?;
+    if use_vm {
+        println!("Running with Lyangpiler VM");
     }
+    execute(&program, use_vm, &mut std::io::BufWriter::new(std::io::stdout()))?;
+    if use_vm {
+        println!("Program execution completed.");
+    }
+    Ok(())
 }
 
 fn create_project(name: &str) -> Result<(), NepalError> {
@@ -145,19 +188,11 @@ fn create_project(name: &str) -> Result<(), NepalError> {
     Ok(())
 }
 
-fn check_program(file: &PathBuf) -> Result<(), NepalError> {
-    let input = std::fs::read_to_string(file)
-        .map_err(|_| NepalError::RuntimeError("Failed to read file"))?;
-
-    let mut lexer = Lexer::new(&input);
-    let tokens = lexer.tokenize()?;
-    let mut parser = LyangParser::new(tokens);
-    
-    match parser.parse() {
-        Ok(_) => {
-            println!("Program syntax is valid!");
-            Ok(())
-        }
-        Err(e) => Err(e)
-    }
+fn check_program(file: &Path) -> Result<(), NepalError> {
+    load(file)?;
+    println!("Program syntax is valid!");
+    Ok(())
 }
+
+#[cfg(test)]
+mod tests;
