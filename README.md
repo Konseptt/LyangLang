@@ -36,7 +36,7 @@ cargo install lyanglyang --locked
 git clone https://github.com/Konseptt/LyangLang.git
 cd LyangLang
 cargo build --release
-./target/release/lyangpiler run example.nbh
+./target/release/lyang example
 ```
 
 **Direct download:** grab the binary for your OS from [Releases](https://github.com/Konseptt/LyangLang/releases/latest).
@@ -50,6 +50,14 @@ cargo build --release
 | macOS Intel | [lyangpiler-macos-x86_64.tar.gz](https://github.com/Konseptt/LyangLang/releases/latest/download/lyangpiler-macos-x86_64.tar.gz) |
 
 ## Run a program
+
+```bash
+lyang hello                       # compile hello.nbh and run it, in one step
+```
+
+`lyang` runs at native speed when clang or gcc is installed, and uses the interpreter when not.
+
+`lyangpiler` gives more control:
 
 ```bash
 lyangpiler run file.nbh           # tree-walking interpreter (default)

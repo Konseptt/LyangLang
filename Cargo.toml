@@ -1,8 +1,9 @@
 [package]
 name = "lyanglyang"
-version = "0.2.0"
+version = "0.2.1"
 authors = ["LyangLang Team"]
 edition = "2021"
+default-run = "lyangpiler"
 description = "LyangLang: a simple, safe programming language with Nepali words, compiled to native code"
 readme = "README.md"
 homepage = "https://konseptt.github.io/LyangLang/"
@@ -22,6 +23,11 @@ exclude = [
 [[bin]]
 name = "lyangpiler"
 path = "src/main.rs"
+
+[[bin]]
+name = "lyang"
+path = "src/lyang.rs"
+test = false
 
 [dependencies]
 thiserror = "1.0"

@@ -19,6 +19,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: cargo test --locked
       - run: cargo build --release --locked
+      - name: Short command, with and without a C compiler
+        shell: bash
+        run: |
+          printf 'oi mug bhan n\nbol mug "Namaste " + n\n' > hello.nbh
+          test "$(echo Sita | target/release/lyang hello)" = "> Namaste Sita"
+          test "$(echo Sita | CC=missing target/release/lyang hello)" = "> Namaste Sita"
       - name: Benchmark (for information)
         if: matrix.os == 'ubuntu-latest'
         run: python3 bench/run.py target/release/lyangpiler 3 | tee -a "$GITHUB_STEP_SUMMARY"

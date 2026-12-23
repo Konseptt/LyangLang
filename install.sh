@@ -159,6 +159,11 @@ fi
 mkdir -p "$BIN_DIR"
 cp -f "$EXE" "$BIN_DIR/lyangpiler"
 chmod +x "$BIN_DIR/lyangpiler"
+# Releases before 0.2.1 have no short command.
+if [[ -f "$(dirname "$EXE")/lyang" ]]; then
+  cp -f "$(dirname "$EXE")/lyang" "$BIN_DIR/lyang"
+  chmod +x "$BIN_DIR/lyang"
+fi
 
 mkdir -p "$INSTALL_ROOT"
 ENABLE_SH="$INSTALL_ROOT/enable.sh"
@@ -218,6 +223,6 @@ echo "  source ${ENABLE_SH} && lyangpiler --help"
 echo ""
 echo "Or open a new terminal, then:"
 echo "  lyangpiler --help"
-echo "  lyangpiler new demo && cd demo && lyangpiler run main.nbh --vm"
+echo "  lyangpiler new demo && cd demo && lyang main"
 echo ""
 echo -e "${BLUE}https://github.com/${REPO}${NC}"

@@ -31,10 +31,10 @@ jobs:
           cp README.md LICENSE START_HERE.txt example.nbh install.sh install-from-folder.sh install.ps1 install.cmd dist/lyangpiler/
           cd dist
           if [ "$RUNNER_OS" = Windows ]; then
-            cp ../target/${{ matrix.target }}/release/lyangpiler.exe lyangpiler/
+            cp ../target/${{ matrix.target }}/release/{lyangpiler,lyang}.exe lyangpiler/
             7z a lyangpiler-${{ matrix.name }}.zip lyangpiler/
           else
-            cp ../target/${{ matrix.target }}/release/lyangpiler lyangpiler/
+            cp ../target/${{ matrix.target }}/release/{lyangpiler,lyang} lyangpiler/
             tar -czf lyangpiler-${{ matrix.name }}.tar.gz lyangpiler/
           fi
       - uses: actions/upload-artifact@v4

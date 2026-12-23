@@ -21,7 +21,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
-#[command(author, version, about, long_about = None)]
+#[command(name = env!("CARGO_BIN_NAME"), author, version, about, long_about = None)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
@@ -103,7 +103,7 @@ fn real_main() -> Result<(), NepalError> {
             if output == file {
                 return Err(NepalError::RuntimeError("Output would overwrite the source file; use -o"));
             }
-            native::build(&load(&file)?, &output)?;
+            native::build(&load(&file)?, &output, false)?;
             println!("Built {}", output.display());
             Ok(())
         },
@@ -113,14 +113,20 @@ fn real_main() -> Result<(), NepalError> {
         None => {
             // Legacy mode - handle direct file input
             if let Some(file) = cli.input {
-                run_program(&file, cli.vm)
+                let file = with_extension(file);
+                if env!("CARGO_BIN_NAME") == "lyang" && !cli.vm {
+                    run_fast(&file)
+                } else {
+                    run_program(&file, cli.vm)
+                }
             } else {
                 // No file given: print usage instead of silently running a file
                 // from the current working directory.
-                eprintln!("Usage: lyangpiler [OPTIONS] <FILE>");
-                eprintln!("       lyangpiler run <FILE> [--vm]");
-                eprintln!("       lyangpiler check <FILE>");
-                eprintln!("       lyangpiler new <NAME>");
+                let name = env!("CARGO_BIN_NAME");
+                eprintln!("Usage: {name} [OPTIONS] <FILE>");
+                eprintln!("       {name} run <FILE> [--vm]");
+                eprintln!("       {name} check <FILE>");
+                eprintln!("       {name} new <NAME>");
                 Err(NepalError::RuntimeError("No input file specified"))
             }
         },
@@ -165,6 +171,41 @@ fn run_program(file: &Path, use_vm: bool) -> Result<(), NepalError> {
     Ok(())
 }
 
+/// `hello` means `hello.nbh` when that file exists.
+fn with_extension(file: PathBuf) -> PathBuf {
+    let full = file.with_extension("nbh");
+    if file.extension().is_none() && full.is_file() { full } else { file }
+}
+
+/// Compile to a temporary native executable and run it. Without a working C
+/// compiler, use the interpreter.
+fn run_fast(file: &Path) -> Result<(), NepalError> {
+    let program = load(file)?;
+    match start_native(&program) {
+        // Killed by a signal: no code to pass on.
+        Ok(status) if !status.success() => std::process::exit(status.code().unwrap_or(1)),
+        Ok(_) => Ok(()),
+        Err(e) => {
+            eprintln!("Note: running without native speed. {}", e);
+            execute(&program, false, &mut std::io::BufWriter::new(std::io::stdout()))
+        }
+    }
+}
+
+/// An error means the program never started.
+fn start_native(program: &ast::Program) -> Result<std::process::ExitStatus, NepalError> {
+    let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+    let dir = std::env::temp_dir().join(format!("lyang-{}-{}", std::process::id(), time.as_nanos()));
+    // Fails if the name is taken, so nobody can plant a program there.
+    std::fs::create_dir(&dir)?;
+    let exe = dir.join("program").with_extension(std::env::consts::EXE_EXTENSION);
+    let child = native::build(program, &exe, true).and_then(|_| Ok(std::process::Command::new(&exe).spawn()?));
+    let status = child.and_then(|mut child| Ok(child.wait()?));
+    // Windows cannot delete a running program, so clean up here as well.
+    let _ = std::fs::remove_dir_all(&dir);
+    status
+}
+
 fn create_project(name: &str) -> Result<(), NepalError> {
     let project_dir = PathBuf::from(name);
     if project_dir.exists() {
@@ -179,11 +220,11 @@ fn create_project(name: &str) -> Result<(), NepalError> {
     
     // Create README.md
     let readme = project_dir.join("README.md");
-    std::fs::write(readme, format!("# {}\n\nA LyangLang project.\n\n## Running\n\n```bash\nlyangpiler main.nbh --vm\n```\n", name))?;
+    std::fs::write(readme, format!("# {}\n\nA LyangLang project.\n\n## Running\n\n```bash\nlyang main\n```\n", name))?;
 
     println!("Created new LyangLang project: {}", name);
     println!("  cd {}", name);
-    println!("  lyangpiler main.nbh --vm");
+    println!("  lyang main");
     
     Ok(())
 }

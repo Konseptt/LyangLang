@@ -27,6 +27,6 @@ THEN TRY
 --------
   lyangpiler new myapp
   cd myapp
-  lyangpiler run main.nbh --vm
+  lyang main
 
 Full docs: README.md in this folder or https://github.com/Konseptt/LyangLang

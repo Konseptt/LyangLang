@@ -71,6 +71,9 @@ try {
     }
 
     Copy-Item -Path $exe -Destination (Join-Path $binDir 'lyangpiler.exe') -Force
+    # Releases before 0.2.1 have no short command.
+    $short = Join-Path (Split-Path $exe) 'lyang.exe'
+    if (Test-Path $short) { Copy-Item -Path $short -Destination (Join-Path $binDir 'lyang.exe') -Force }
 
     $userPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
     if ($userPath -notlike "*$binDir*") {
@@ -91,7 +94,7 @@ try {
     Write-Host "--- lyangpiler --help ---" -ForegroundColor Gray
     & $installedExe --help
     Write-Host ""
-    Write-Host "Try: lyangpiler new demo; cd demo; lyangpiler run main.nbh --vm"
+    Write-Host "Try: lyangpiler new demo; cd demo; lyang main"
     Write-Host "https://github.com/$repo" -ForegroundColor Blue
 }
 finally {

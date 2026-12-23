@@ -8,12 +8,14 @@ use std::io::Write as _;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-pub fn build(program: &Program, output: &Path) -> Result<(), NepalError> {
+/// A `temporary` executable deletes itself and its folder once it is running.
+pub fn build(program: &Program, output: &Path, temporary: bool) -> Result<(), NepalError> {
     let cc = std::env::var("CC").unwrap_or_else(|_| if cfg!(windows) { "gcc" } else { "cc" }.into());
     let mut child = Command::new(&cc)
         // No fused multiply-add: decimals must match the other backends.
         .args(["-O3", "-w", "-ffp-contract=off", "-x", "c", "-", "-lm", "-o"])
         .arg(output)
+        .args(temporary.then_some("-DTEMPORARY"))
         .stdin(Stdio::piped())
         .spawn()
         .map_err(|e| std::io::Error::new(e.kind(), format!("cannot run C compiler '{}' ({}). Install clang or gcc, or use 'lyangpiler run'", cc, e)))?;
@@ -47,7 +49,7 @@ pub fn to_c(program: &Program) -> String {
         // A function without any `firta` gives 0; others never get here.
         c += if f.ret == Ty::Num { "return 0;\n}\n" } else { "abort();\n}\n" };
     }
-    c += "int main(void) {\nsetup();\n";
+    c += "int main(int argc, char **argv) {\nsetup(argv[0]);\n";
     body(&mut c, program, &program.funcs[0]);
     c += "return 0;\n}\n";
     c

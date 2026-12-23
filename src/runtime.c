@@ -206,7 +206,12 @@ static void on_segv(int sig) {
     if (write(2, m, sizeof m - 1)) {}
     _exit(1);
 }
-static void setup(void) {
+static void setup(char *self) {
+#ifdef TEMPORARY
+    unlink(self);
+    *strrchr(self, '/') = 0;
+    rmdir(self);
+#endif
     static char alt[65536];
     stack_t stack = {0};
     stack.ss_sp = alt;
@@ -220,7 +225,7 @@ static void setup(void) {
 }
 #else
 /* Same line endings everywhere. */
-static void setup(void) { _setmode(_fileno(stdout), _O_BINARY); _setmode(_fileno(stderr), _O_BINARY); }
+static void setup(char *self) { _setmode(_fileno(stdout), _O_BINARY); _setmode(_fileno(stderr), _O_BINARY); }
 #endif
 
 /* ---- program ---- */

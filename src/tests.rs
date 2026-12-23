@@ -27,7 +27,7 @@ fn run(source: &str) -> String {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
         let exe = std::env::temp_dir().join(format!("lyang-test-{}-{id}{}", std::process::id(), std::env::consts::EXE_SUFFIX));
-        native::build(&program, &exe).unwrap();
+        native::build(&program, &exe, false).unwrap();
         let result = Command::new(&exe).output().unwrap();
         std::fs::remove_file(&exe).unwrap();
         let native = String::from_utf8(result.stdout).unwrap() + &String::from_utf8(result.stderr).unwrap();
