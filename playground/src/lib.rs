@@ -23,6 +23,7 @@ mod vm;
 
 use std::io::{BufWriter, Write};
 
+#[link(wasm_import_module = "env")]
 extern "C" {
     /// Provided by the page: show some output bytes.
     fn emit(data: *const u8, len: usize);
